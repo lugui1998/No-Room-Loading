@@ -1,0 +1,63 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Vortex ZIP
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure SKSE plugin
+        run: ./tools/configure.ps1
+      - name: Verify tag matches the plugin version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = Select-String -Path build/CMakeCache.txt -Pattern '^CMAKE_PROJECT_VERSION:STATIC=([0-9]+\.[0-9]+\.[0-9]+)$'
+          if (-not $version -or $env:GITHUB_REF_NAME -cne ('v' + $version.Matches[0].Groups[1].Value)) {
+            throw "Tag $env:GITHUB_REF_NAME must match the version in CMakeLists.txt."
+          }
+      - name: Build release DLL
+        run: cmake --build --preset release --parallel 4
+      - name: Package for Vortex
+        run: ./tools/package-release.ps1
+      - name: Save Vortex ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NoRoomLoading-Vortex
+          path: build/NoRoomLoading.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: NoRoomLoading-Vortex
+          path: release
+      - name: Publish the Vortex ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/NoRoomLoading.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "No Room Loading $GITHUB_REF_NAME" --generate-notes \
+            --notes "Install NoRoomLoading.zip through Vortex. Requires Skyrim Special Edition 1.7.104, SKSE, and Address Library for SKSE Plugins."

@@ -2,6 +2,8 @@
 
 An experimental SKSE plugin for Skyrim Special Edition 1.7.104. It finds nearby linked load doors as you move and prepares their destinations using Skyrim's asset loader. By default it holds up to three interiors and one outdoor destination. An outdoor destination's cells are attached in the background scene one at a time across game frames.
 
+[![Download the latest version for Vortex](https://img.shields.io/badge/Download-latest%20version-2f6f3e?style=for-the-badge)](https://github.com/lugui1998/No-Room-Loading/releases/latest/download/NoRoomLoading.zip)
+
 **[Watch the demo](https://youtu.be/IPNH4e-g-Ao)**
 
 Ready transitions fade to black before Skyrim moves the player to the normal arrival marker and runs its arrival events. Doors and levers use Skyrim's own animations and sounds. For a prepared door with an opening animation, the plugin leaves at least 150 ms before it starts the fade. The plugin requests a 90 ms fade out and a 100 ms fade in when it controls the timing. The world map can prepare a selected destination while the confirmation dialog is open.
@@ -41,6 +43,10 @@ cmake --install build --config RelWithDebInfo --component development --prefix b
 Both variants use the filename `NoRoomLoading.dll`. Install one at a time. The development DLL enables the bridge when the game is launched with `SEAMLESS_AGENT=1`. The `no_room_loading` command reports the prepared destinations, their readiness, loading-menu opens, and the latest prepared trip. `tools/skyrim-mcp/test_door_coverage.py` uses a temporary character and includes cases for caves, trapdoors, Dwemer lifts, map travel, and automatic doors. In the walk-up cases, the character moves with collision enabled, aims at the door or lever, and presses the interact key after the crosshair picks the intended reference.
 
 `src/Preload.cpp` handles destination selection and travel. `src/Cell` owns cell preparation and handoff. `src/Bridge` is compiled into the development DLL only.
+
+### Publish a release
+
+Update the version in `CMakeLists.txt`, then push a matching tag such as `v0.3.1`. GitHub Actions builds the release DLL and publishes `NoRoomLoading.zip`. The download button points to that filename in the latest release.
 
 ## License
 

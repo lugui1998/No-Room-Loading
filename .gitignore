@@ -1,0 +1,58 @@
+# CMake and Visual Studio build output
+/build/
+/cmake-build-*/
+/CMakeCache.txt
+/CMakeFiles/
+/CMakeUserPresets.json
+/cmake_install.cmake
+/install_manifest.txt
+.vs/
+/.github/modernize/
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+*.obj
+*.lib
+*.exp
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# Dependencies fetched by tools/configure.ps1
+/vcpkg/
+/vcpkg_installed/
+/vcpkg-cache/
+/vcpkg-source.zip
+/vcpkg-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]*/
+/extern/CommonLibSSE-NG/
+/commonlib.zip
+/commonlib-extract/
+/CommonLibSSE-NG-*/
+
+# Local Python environments and settings
+.venv/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+
+# Local Skyrim test data and packaged builds
+*.ess
+*.ess.bak
+*.skse
+*.skse.bak
+*.log
+*.dmp
+/NoRoomLoading-*.zip
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,68 @@
+{
+  "belethors-front-user": {
+    "cell": "WhiterunPLainsDistrict03",
+    "headingDeg": 234.73329162597656,
+    "interior": false,
+    "note": "Whiterun, in front of Belethor's General Goods (door 0001A6F5).",
+    "pos": [
+      24285.552734375,
+      -8178.93798828125,
+      -3387.48291015625
+    ]
+  },
+  "whiterun-gate-inside-looking-out": {
+    "cell": "WhiterunOrigin",
+    "headingDeg": 270.0,
+    "interior": false,
+    "note": "Whiterun, in the gatehouse passage about 500 units inside the city gate (0001B1F3 to Tamriel 0001B1F1), facing the gate.",
+    "pos": [
+      19850.0,
+      -7432.99951171875,
+      -3602.6240234375
+    ]
+  },
+  "whiterun-market-arcadia-mare": {
+    "cell": "WhiterunPLainsDistrict03",
+    "headingDeg": 94.99999237060547,
+    "interior": false,
+    "note": "Whiterun market by the well, with the Bannered Mare ahead-left and Arcadia's Cauldron (door 0001A6F3) on the right.",
+    "pos": [
+      24499.99609375,
+      -8149.99951171875,
+      -3393.09912109375
+    ]
+  },
+  "windhelm-palace-upstairs-door": {
+    "cell": "WindhelmPalaceoftheKings",
+    "headingDeg": 270.0,
+    "interior": true,
+    "note": "Palace of the Kings, about 250 units from the interior door to the upstairs (000C0E0E), facing it.",
+    "pos": [
+      -2759.999755859375,
+      -3007.999755859375,
+      56.440940856933594
+    ]
+  },
+  "winterhold-elements-arcanaeum-door": {
+    "cell": "WinterholdCollegeHallofTheElements",
+    "headingDeg": 90.0,
+    "interior": true,
+    "note": "Hall of the Elements, about 180 units from the door up to the Arcanaeum (000175DD), facing it.",
+    "pos": [
+      170.0,
+      -3615.999755859375,
+      0.07609369605779648
+    ]
+  },
+  "winterhold-yard-trapdoor": {
+    "cell": "WinterholdCollegeExterior",
+    "headingDeg": 9.550568580627441,
+    "interior": false,
+    "note": "College of Winterhold courtyard, about 180 units from the trapdoor to the Midden (00058244 to 00055DA5), facing it.",
+    "pos": [
+      116589.9921875,
+      113229.9921875,
+      -7743.64892578125
+    ]
+  }
+}

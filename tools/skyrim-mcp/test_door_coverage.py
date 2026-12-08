@@ -25,6 +25,8 @@ ARCADIA_DOOR = "0001A6F3"
 GATE_DOOR = "0001B1F3"
 GATE_RETURN = "0001B1F1"
 AUTO_DOOR = "0100309C"
+GRAYWINTER_EXIT = "00015709"
+GRAYWINTER_EXTERIOR = "000095D5"
 EMBERSHARD_ENTRANCE = "000B6CCE"
 MZINCHALEFT_LIFT = "00058683"
 ALFTAND_GREAT_LIFT = "000EF7B8"
@@ -241,6 +243,35 @@ async def exercise_gate(session):
     return {"outside": outside, "inside": inside}
 
 
+async def walk_through_automatic_door(session, door, target_id, description, vanilla=False):
+    if vanilla:
+        before, prepared = await tool(session, "no_room_loading"), None
+    else:
+        before, prepared = await wait_for_prepared(session, door, description)
+    # Enter by walking through the proximity trigger with the normal collision controller.
+    await asyncio.sleep(0.3)
+    origin = await tool(session, "get_state")
+    try:
+        await tool(session, "walk_to", pos=door["pos"][:2], run=True, stop_distance=40,
+                   timeout_seconds=12, wait=False)
+        arrival = await wait_for(session, "get_state", lambda state: state.get("inGame") and
+                                 cell(state).get("id") == target_id, 25, description)
+    finally:
+        await tool(session, "walk_stop")
+    await asyncio.sleep(2)
+    settled = await wait_for(session, "get_state", lambda state: not state.get("faderActive") and
+                             not state.get("paused") and "Mist Menu" not in state.get("menus", []),
+                             10, f"the Mist Menu and fade to clear after {description}")
+    after = await tool(session, "no_room_loading")
+    trip = after.get("lastPreparedTrip") or {}
+    difference = after["loadingMenuOpens"] - before["loadingMenuOpens"]
+    if not vanilla and (difference or trip.get("cell") != target_id or not trip.get("arrived")):
+        raise RuntimeError(f"{description} did not use its prepared destination: {after}")
+    return {"door": door["id"], "prepared": prepared, "destination": cell(arrival),
+            "loadingMenuOpens": difference, "handoff": trip, "walkOrigin": origin["player"]["pos"],
+            "settledMenus": settled["menus"]}
+
+
 async def exercise_automatic_door(session, vanilla=False):
     print("Testing the automatic door at Gromm's Pass", file=sys.stderr)
     await tool(session, "console", command="cow Tamriel 44 -31")
@@ -248,36 +279,32 @@ async def exercise_automatic_door(session, vanilla=False):
                    30, "Tamriel near Gromm's Pass")
     await tool(session, "move_to", pos=[180704, -126312, 12500])
     door = await nearby_door(session, AUTO_DOOR)
-    target = door["teleport"].get("cell") or {}
-    if vanilla:
-        before, prepared = await tool(session, "no_room_loading"), None
-    else:
-        before, prepared = await wait_for_prepared(session, door, "Gromm's Pass cave")
-    # Enter by walking through the proximity trigger with the normal collision controller.
+    target_id = door["teleport"]["cell"]["id"]
     door_x, door_y, door_z = door["pos"]
     dx, dy = 180704 - door_x, -126312 - door_y
     scale = 470 / math.hypot(dx, dy)
     await tool(session, "move_to", pos=[door_x + dx * scale, door_y + dy * scale, door_z + 24])
-    await asyncio.sleep(0.3)
-    origin = await tool(session, "get_state")
-    try:
-        await tool(session, "walk_to", pos=[door_x, door_y], run=True, stop_distance=40,
-                   timeout_seconds=12, wait=False)
-        arrival = await wait_for(session, "get_state", lambda state: state.get("inGame") and
-                                 cell(state).get("id") == target.get("id"), 25, "automatic cave arrival")
-    finally:
-        await tool(session, "walk_stop")
-    await asyncio.sleep(2)
-    settled = await wait_for(session, "get_state", lambda state: not state.get("faderActive") and not state.get("paused"),
-                             10, "control to return after the automatic cave entrance")
-    after = await tool(session, "no_room_loading")
-    trip = after.get("lastPreparedTrip") or {}
-    difference = after["loadingMenuOpens"] - before["loadingMenuOpens"]
-    if not vanilla and (difference or trip.get("cell") != target.get("id") or not trip.get("arrived")):
-        raise RuntimeError(f"The automatic cave door did not use its prepared destination: {after}")
-    return {"door": AUTO_DOOR, "prepared": prepared, "destination": cell(arrival),
-            "loadingMenuOpens": difference, "handoff": trip, "walkOrigin": origin["player"]["pos"],
-            "settledMenus": settled["menus"]}
+    return await walk_through_automatic_door(session, door, target_id, "Gromm's Pass cave", vanilla)
+
+
+async def exercise_graywinter_exit(session):
+    print("Testing the automatic exit at Graywinter Watch", file=sys.stderr)
+    await position_at_entrance(session, "GraywinterWatch01", [883.5, 922.0, 365.0])
+    door = await nearby_door(session, GRAYWINTER_EXIT)
+    result = await walk_through_automatic_door(session, door, GRAYWINTER_EXTERIOR, "Graywinter Watch exit")
+    grid = (await tool(session, "terrain_grid"))["cells"]
+    center = next((row for row in grid if row["cell"] == GRAYWINTER_EXTERIOR), None)
+    landing = [row for row in grid if center and abs(row["gridX"] - center["gridX"]) <= 1 and
+               abs(row["gridY"] - center["gridY"]) <= 1]
+    if len(landing) != 9 or any(not row["attached"] or row["landQuadsInScene"] != 4 for row in landing):
+        raise RuntimeError(f"Graywinter Watch terrain was incomplete: {landing}")
+    await tool(session, "press_key", key="esc")
+    journal = await wait_for(session, "get_state", lambda state: "Journal Menu" in state.get("menus", []),
+                             5, "the journal to open after leaving Graywinter Watch")
+    result["terrainCells"] = landing
+    result["journalMenus"] = journal["menus"]
+    await tool(session, "press_key", key="esc")
+    return result
 
 
 async def exercise_trapdoor(session):
@@ -479,6 +506,8 @@ async def run(save, launch_timeout, cases, vanilla=False):
                     report["moveTo"] = await exercise_move_to(session)
                 if "automatic" in cases:
                     report["automaticDoor"] = await exercise_automatic_door(session, vanilla)
+                if "graywinter" in cases:
+                    report["graywinterExit"] = await exercise_graywinter_exit(session)
             finally:
                 print(json.dumps(report, indent=2), flush=True)
                 if pid and (await tool(session, "game_status"))["pid"] == pid:
@@ -496,7 +525,7 @@ if __name__ == "__main__":
     parser.add_argument("--move-to", action="store_true", help="include a native MoveTo to a prepared interior")
     parser.add_argument("--vanilla", action="store_true", help="compare the automatic cave with the plugin disabled")
     parser.add_argument("--only", action="append",
-                        choices=["palace", "shops", "gate", "trapdoor", "cave", "dwemer", "great-lift", "map", "move", "automatic"],
+                        choices=["palace", "shops", "gate", "trapdoor", "cave", "dwemer", "great-lift", "map", "move", "automatic", "graywinter"],
                         help="run just these cases; repeat for more than one")
     options = parser.parse_args()
     cases = options.only or [case for case, selected in (

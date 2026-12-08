@@ -742,13 +742,15 @@ namespace
 			if (!pendingTrip && (nativeDoor || mapMarker || nativeMove) && ready) {
 				// Normal activation already handled locks, quest hooks, and automatic doors.
 				// Supply the short fade when the engine hasn't started one for this trip.
-				const auto fader = RE::UI::GetSingleton()->GetMenu<RE::FaderMenu>();
+				auto* ui = RE::UI::GetSingleton();
+				const bool nativeMist = ui->IsMenuOpen(RE::MistMenu::MENU_NAME);
+				const auto fader = ui->GetMenu<RE::FaderMenu>();
 				const bool preparedFade = nativeDoor && nativeDoorFade && nativeDoorFade->destination == destination &&
 					nativeDoorFade->fadeStarted != Clock::time_point{};
 				const bool covering = preparedFade || (fader && fader->GetRuntimeData().unk39 != 0);
-				const auto fadeTicket = !covering && (!fader || !fader->GetRuntimeData().isActive) ? ++nextFade : 0;
+				const auto fadeTicket = !nativeMist && !covering && (!fader || !fader->GetRuntimeData().isActive) ? ++nextFade : 0;
 				pendingTrip = DoorTrip{ here, queued, preparedFade ? nativeDoorFade->door : 0,
-					preparedFade ? nativeDoorFade->fadeStarted : Clock::now(), fadeTicket, covering, preparedFade };
+					preparedFade ? nativeDoorFade->fadeStarted : Clock::now(), fadeTicket, covering && !nativeMist, preparedFade };
 #ifdef NO_ROOM_LOADING_DEV
 				if (preparedFade && nativeDoorFade->hasAnimation) {
 					pendingTrip->animationLeadMs = std::chrono::duration<double, std::milli>(nativeDoorFade->fadeStarted - nativeDoorFade->activated).count();
@@ -878,7 +880,12 @@ namespace
 		static bool Thunk(bool a_show, void* a_context, bool a_arg3, bool a_arg4)
 		{
 			if (preTripSkipFlag && !a_show && !*loadScreenUp) {
-				return false;
+				// Automatic doors use the Mist Menu even without a loading screen. The native
+				// close also clears that menu, which blocks the HUD and pause menu while open.
+				auto* ui = RE::UI::GetSingleton();
+				if (ui && !ui->IsMenuOpen(RE::MistMenu::MENU_NAME)) {
+					return false;
+				}
 			}
 			return original(a_show, a_context, a_arg3, a_arg4);
 		}

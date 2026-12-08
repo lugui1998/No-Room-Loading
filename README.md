@@ -1,6 +1,10 @@
 # No Room Loading
 
-An experimental SKSE plugin for Skyrim Special Edition 1.7.104. It finds nearby linked load doors as you move and prepares their destinations using Skyrim's asset loader. By default it holds up to three interiors and one outdoor destination. An outdoor destination's cells are attached in the background scene one at a time across game frames. Rooms and terrain become visible when Skyrim moves the player to them.
+An experimental SKSE plugin for Skyrim Special Edition 1.7.104. It finds nearby linked load doors as you move and prepares their destinations using Skyrim's asset loader. By default it holds up to three interiors and one outdoor destination. An outdoor destination's cells are attached in the background scene one at a time across game frames.
+
+**[Watch the demo (MP4)](docs/demo.mp4)** · **[Watch on YouTube](https://youtu.be/IPNH4e-g-Ao)**
+
+[![Watch the No Room Loading demo.](docs/demo.jpg)](docs/demo.mp4)
 
 Ready transitions fade to black before Skyrim moves the player to the normal arrival marker and runs its arrival events. Doors and levers use Skyrim's own animations and sounds. For a prepared door with an opening animation, the plugin leaves at least 150 ms before it starts the fade. The plugin requests a 90 ms fade out and a 100 ms fade in when it controls the timing. The world map can prepare a selected destination while the confirmation dialog is open.
 
